@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>투자 대시보드</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d1117">
+    <link rel="icon" type="image/png" href="favicon.png">
+
+    <!-- iOS 홈 화면 앱 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="투자">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --bg-card: #161b22;
+            --bg-input: #0d1117;
+            --border: #30363d;
+            --border-light: rgba(48,54,61,0.5);
+            --text: #e6edf3;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --green: #3fb950;
+            --red: #f85149;
+            --blue: #58a6ff;
+            --accent: #1f6feb;
+            --accent-hover: #1a5cc8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo',
+                         'Noto Sans KR', 'Malgun Gothic', sans-serif;
+            min-height: 100vh;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .dashboard {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right))
+                     calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        }
+
+        /* iOS 홈화면 앱(standalone)에서 상태바 영역 확보 */
+        @media (display-mode: standalone) {
+            .dashboard { padding-top: calc(env(safe-area-inset-top) + 8px); }
+        }
+
+        /* ── Header ─────────────────────────────────── */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+
+        .header-left { display: flex; align-items: baseline; gap: 14px; }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .header-date { font-size: 13px; color: var(--text-secondary); }
+
+        .header-right { display: flex; align-items: center; gap: 10px; }
+
+        .update-time { font-size: 12px; color: var(--text-muted); }
+
+        /* ── Buttons ─────────────────────────────────── */
+        .btn {
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+
+        .btn-ghost { background: transparent; color: var(--text); }
+        .btn-ghost:hover { background: rgba(255,255,255,0.06); }
+
+        .btn-icon {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+
+        .btn-edit { color: var(--blue); }
+        .btn-edit:hover { background: rgba(88,166,255,0.15); }
+
+        .btn-del { color: var(--red); }
+        .btn-del:hover { background: rgba(248,81,73,0.15); }
+
+        /* ── Card ────────────────────────────────────── */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 12px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .section-header .section-title { margin-bottom: 0; }
+
+        /* ── Market Stats ────────────────────────────── */
+        .market-stats {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 1100px) { .market-stats { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 680px) { .market-stats { grid-template-columns: repeat(2, 1fr); } }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            transition: border-color 0.15s;
+        }
+
+        .stat-card:hover { border-color: #484f5a; }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stat-change { font-size: 12px; font-weight: 500; }
+
+        .up   { color: var(--green); }
+        .down { color: var(--red); }
+        .flat { color: var(--text-muted); }
+
+        /* ── Main Grid ───────────────────────────────── */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 1100px) { .main-grid { grid-template-columns: 1fr; } }
+
+        /* ── Portfolio ───────────────────────────────── */
+        .portfolio-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .ps-item { display: flex; flex-direction: column; gap: 2px; }
+
+        .ps-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+
+        .ps-value { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+        .portfolio-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .portfolio-table th {
+            padding: 7px 10px;
+            text-align: right;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .portfolio-table th:first-child { text-align: left; }
+
+        .portfolio-table td {
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border-light);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            vertical-align: middle;
+        }
+
+        .portfolio-table td:first-child { text-align: left; }
+        .portfolio-table tr:last-child td { border-bottom: none; }
+        .portfolio-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .stock-name { font-weight: 500; }
+        .stock-code { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+        .price-sub  { font-size: 11px; margin-top: 1px; }
+
+        /* ── Chart ───────────────────────────────────── */
+        .chart-section { min-height: 460px; }
+        .chart-select {
+            padding: 4px 8px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 12px;
+            font-family: inherit;
+        }
+
+        .tv-chart-wrap { height: 400px; }
+
+        /* ── Watchlist ───────────────────────────────── */
+        .watchlist-section { margin-bottom: 14px; }
+
+        .watchlist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+        }
+
+        .watchlist-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .wl-remove {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            z-index: 10;
+            background: rgba(13,17,23,0.75);
+            border: none;
+            color: var(--text-muted);
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            transition: all 0.15s;
+        }
+
+        .wl-remove:hover { background: rgba(248,81,73,0.85); color: #fff; }
+
+        /* ── Bottom ──────────────────────────────────── */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 900px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+        /* ── Empty State ─────────────────────────────── */
+        .empty {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--text-muted);
+        }
+
+        .empty-icon { font-size: 28px; margin-bottom: 8px; }
+        .empty-sub { font-size: 12px; margin-top: 4px; }
+
+        /* ── Modal ───────────────────────────────────── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.show { display: flex; }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            width: 420px;
+            max-width: 92vw;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 18px; }
+
+        .form-group { margin-bottom: 14px; }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 8px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.15s;
+        }
+
+        .form-input:focus,
+        .form-select:focus { outline: none; border-color: var(--accent); }
+
+        .form-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        /* ── Ticker tape ─────────────────────────────── */
+        .ticker-wrap { margin-bottom: 12px; }
+
+        /* ── Misc ────────────────────────────────────── */
+        .tag {
+            display: inline-block;
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(88,166,255,0.15);
+            color: var(--blue);
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .tag.kr { background: rgba(63,185,80,0.15); color: var(--green); }
+        .tag.us { background: rgba(210,153,34,0.15); color: var(--yellow, #d29922); }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <span class="header-title">투자 대시보드</span>
+            <span class="header-date" id="hdr-date"></span>
+        </div>
+        <div class="header-right">
+            <span class="update-time" id="update-time"></span>
+            <button class="btn btn-ghost" onclick="refreshAll()">↻ 새로고침</button>
+        </div>
+    </header>
+
+    <!-- TradingView Ticker Tape -->
+    <div class="ticker-wrap">
+        <div class="tradingview-widget-container">
+            <div class="tradingview-widget-container__widget"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+            {
+                "symbols": [
+                    {"proName":"KRX:KOSPI","title":"KOSPI"},
+                    {"proName":"KRX:KOSDAQ","title":"KOSDAQ"},
+                    {"proName":"FX_IDC:USDKRW","title":"USD/KRW"},
+                    {"proName":"KRX:005930","title":"삼성전자"},
+                    {"proName":"KRX:000660","title":"SK하이닉스"},
+                    {"proName":"KRX:035420","title":"NAVER"},
+                    {"proName":"KRX:051910","title":"LG화학"},
+                    {"proName":"KRX:207940","title":"삼성바이오로직스"},
+                    {"proName":"SP:SPX","title":"S&P 500"},
+                    {"proName":"NASDAQ:NDX","title":"NASDAQ 100"},
+                    {"proName":"DJ:DJI","title":"다우존스"},
+                    {"proName":"TVC:VIX","title":"VIX"},
+                    {"proName":"TVC:GOLD","title":"금"},
+                    {"proName":"TVC:USOIL","title":"WTI유"}
+                ],
+                "showSymbolLogo": true,
+                "colorTheme": "dark",
+                "isTransparent": true,
+                "displayMode": "adaptive",
+                "locale": "kr"
+            }
+            </script>
+        </div>
+    </div>
+
+    <!-- Market Stats -->
+    <div class="market-stats">
+        <div class="stat-card">
+            <div class="stat-label">KOSPI</div>
+            <div class="stat-value" id="v-kospi">—</div>
+            <div class="stat-change flat" id="c-kospi">로딩 중</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">KOSDAQ</div>
+            <div class="stat-value" id="v-kosdaq">—</div>
+            <div class="stat-change flat" id="c-kosdaq">로딩 중</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">USD / KRW</div>
+            <div class="stat-value" id="v-usdkrw">—</div>
+            <div class="stat-change flat" id="c-usdkrw">로딩 중</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">S&amp;P 500</div>
+            <div class="stat-value" id="v-sp500">—</div>
+            <div class="stat-change flat" id="c-sp500">로딩 중</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">NASDAQ 100</div>
+            <div class="stat-value" id="v-nasdaq">—</div>
+            <div class="stat-change flat" id="c-nasdaq">로딩 중</div>
+        </div>
+    </div>
+
+    <!-- Main Grid: Portfolio + Chart -->
+    <div class="main-grid">
+
+        <!-- Portfolio -->
+        <div class="card">
+            <div class="section-header">
+                <span class="section-title">포트폴리오</span>
+                <button class="btn btn-primary" onclick="openStockModal()">+ 종목 추가</button>
+            </div>
+
+            <div class="portfolio-summary" id="pf-summary" style="display:none">
+                <div class="ps-item">
+                    <span class="ps-label">총 평가금액</span>
+                    <span class="ps-value" id="ps-val">—</span>
+                </div>
+                <div class="ps-item">
+                    <span class="ps-label">총 매입금액</span>
+                    <span class="ps-value" id="ps-cost">—</span>
+                </div>
+                <div class="ps-item">
+                    <span class="ps-label">평가손익</span>
+                    <span class="ps-value" id="ps-pnl">—</span>
+                </div>
+                <div class="ps-item">
+                    <span class="ps-label">수익률</span>
+                    <span class="ps-value" id="ps-pct">—</span>
+                </div>
+            </div>
+
+            <div id="pf-empty" class="empty">
+                <div class="empty-icon">📊</div>
+                <div>보유 종목이 없습니다</div>
+                <div class="empty-sub">상단의 종목 추가 버튼으로 포트폴리오를 관리하세요</div>
+            </div>
+
+            <table class="portfolio-table" id="pf-table" style="display:none">
+                <thead>
+                    <tr>
+                        <th>종목</th>
+                        <th>수량</th>
+                        <th>평균단가</th>
+                        <th>현재가</th>
+                        <th>평가금액</th>
+                        <th>평가손익</th>
+                        <th>수익률</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="pf-tbody"></tbody>
+            </table>
+        </div>
+
+        <!-- Chart -->
+        <div class="card chart-section">
+            <div class="section-header">
+                <span class="section-title">차트</span>
+                <select class="chart-select" id="chart-sym" onchange="loadChart()">
+                    <option value="KRX:KOSPI">KOSPI</option>
+                    <option value="KRX:KOSDAQ">KOSDAQ</option>
+                    <option value="FX_IDC:USDKRW">USD/KRW</option>
+                    <option value="KRX:005930">삼성전자</option>
+                    <option value="KRX:000660">SK하이닉스</option>
+                    <option value="KRX:035420">NAVER</option>
+                    <option value="SP:SPX">S&amp;P 500</option>
+                    <option value="NASDAQ:NDX">NASDAQ 100</option>
+                    <option value="TVC:GOLD">금</option>
+                </select>
+            </div>
+            <div class="tv-chart-wrap" id="chart-container"></div>
+        </div>
+
+    </div>
+
+    <!-- Watchlist -->
+    <div class="card watchlist-section">
+        <div class="section-header">
+            <span class="section-title">관심 종목</span>
+            <button class="btn btn-ghost" onclick="openWlModal()">+ 추가</button>
+        </div>
+        <div class="watchlist-grid" id="wl-grid"></div>
+    </div>
+
+    <!-- News + Calendar -->
+    <div class="bottom-grid">
+        <div class="card">
+            <div class="section-title">시장 뉴스</div>
+            <div class="tradingview-widget-container">
+                <div class="tradingview-widget-container__widget"></div>
+                <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-timeline.js" async>
+                {
+                    "feedMode": "market",
+                    "market": "stock",
+                    "isTransparent": true,
+                    "displayMode": "regular",
+                    "width": "100%",
+                    "height": 420,
+                    "colorTheme": "dark",
+                    "locale": "kr"
+                }
+                </script>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="section-title">경제 캘린더</div>
+            <div class="tradingview-widget-container">
+                <div class="tradingview-widget-container__widget"></div>
+                <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-events.js" async>
+                {
+                    "colorTheme": "dark",
+                    "isTransparent": true,
+                    "width": "100%",
+                    "height": 420,
+                    "locale": "kr",
+                    "importanceFilter": "-1,0,1",
+                    "countryFilter": "us,kr,eu,gb,jp,cn"
+                }
+                </script>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /dashboard -->
+
+<!-- Stock Modal -->
+<div class="modal-overlay" id="stock-modal" onclick="overlayClose(event,'stock-modal')">
+    <div class="modal">
+        <div class="modal-title" id="sm-title">종목 추가</div>
+        <input type="hidden" id="sm-id">
+
+        <div class="form-group">
+            <label class="form-label">시장 구분</label>
+            <select class="form-select" id="sm-market" onchange="updateSmHint()">
+                <option value="KS">KOSPI</option>
+                <option value="KQ">KOSDAQ</option>
+                <option value="US">미국 주식</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">티커 코드</label>
+            <input class="form-input" id="sm-ticker" placeholder="예: 005930">
+            <div class="form-hint" id="sm-hint">6자리 종목 코드 (예: 005930 삼성전자, 000660 SK하이닉스)</div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">종목명</label>
+            <input class="form-input" id="sm-name" placeholder="예: 삼성전자">
+        </div>
+        <div class="form-group">
+            <label class="form-label">보유 수량</label>
+            <input class="form-input" type="number" id="sm-qty" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+            <label class="form-label">평균 매입가 (원)</label>
+            <input class="form-input" type="number" id="sm-avg" placeholder="0" min="0">
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('stock-modal')">취소</button>
+            <button class="btn btn-primary" onclick="saveStock()">저장</button>
+        </div>
+    </div>
+</div>
+
+<!-- Watchlist Modal -->
+<div class="modal-overlay" id="wl-modal" onclick="overlayClose(event,'wl-modal')">
+    <div class="modal">
+        <div class="modal-title">관심 종목 추가</div>
+        <div class="form-group">
+            <label class="form-label">시장 구분</label>
+            <select class="form-select" id="wm-market" onchange="updateWmHint()">
+                <option value="KRX">한국 (KRX)</option>
+                <option value="US">미국</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">티커 코드</label>
+            <input class="form-input" id="wm-ticker" placeholder="예: 005930">
+            <div class="form-hint" id="wm-hint">KRX 종목 코드 입력 (예: 005930, 000660, 035420)</div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('wl-modal')">취소</button>
+            <button class="btn btn-primary" onclick="addWatchlist()">추가</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ───────────────────────────────────────────────────
+// State
+// ───────────────────────────────────────────────────
+let portfolio  = JSON.parse(localStorage.getItem('inv_portfolio')  || '[]');
+let watchlist  = JSON.parse(localStorage.getItem('inv_watchlist')  ||
+    JSON.stringify(['KRX:005930','KRX:000660','KRX:035420','KRX:051910']));
+let priceCache = {};   // yahooSymbol → quote object
+
+const IDX_SYMS = {
+    'v-kospi':  '^KS11',
+    'v-kosdaq': '^KQ11',
+    'v-usdkrw': 'KRW=X',
+    'v-sp500':  '^GSPC',
+    'v-nasdaq': '^NDX',
+};
+
+// ───────────────────────────────────────────────────
+// Bootstrap
+// ───────────────────────────────────────────────────
+function init() {
+    const d = new Date();
+    document.getElementById('hdr-date').textContent =
+        d.toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
+
+    renderPortfolio();
+    renderWatchlist();
+    loadChart();
+    fetchAll();
+}
+
+// ───────────────────────────────────────────────────
+// Data Fetching (Yahoo Finance)
+// ───────────────────────────────────────────────────
+function toYahooSym(ticker, market) {
+    if (!ticker) return null;
+    if (market === 'KS') return `${ticker}.KS`;
+    if (market === 'KQ') return `${ticker}.KQ`;
+    return ticker.toUpperCase();
+}
+
+async function fetchYahoo(symbols) {
+    if (!symbols.length) return [];
+    const joined = symbols.join(',');
+    const base   = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(joined)}&lang=ko-KR&region=KR`;
+    const proxy  = `https://corsproxy.io/?${encodeURIComponent(base)}`;
+
+    const tryFetch = async (url, opts) => {
+        const r = await fetch(url, opts);
+        if (!r.ok) throw new Error(r.status);
+        const d = await r.json();
+        return d?.quoteResponse?.result ?? [];
+    };
+
+    // 1) direct
+    try {
+        return await tryFetch(base, { headers:{ 'Accept':'application/json' } });
+    } catch {}
+
+    // 2) CORS proxy
+    try {
+        return await tryFetch(proxy, {});
+    } catch {}
+
+    return [];
+}
+
+async function fetchAll() {
+    setStatus('업데이트 중...');
+    const pfSyms = portfolio.map(s => toYahooSym(s.ticker, s.market)).filter(Boolean);
+    const idxSyms = Object.values(IDX_SYMS);
+    const all = [...new Set([...idxSyms, ...pfSyms])];
+
+    const results = await fetchYahoo(all);
+    results.forEach(q => { priceCache[q.symbol] = q; });
+
+    updateStatCards();
+    renderPortfolio();
+
+    const now = new Date();
+    setStatus(`마지막 업데이트: ${now.toLocaleTimeString('ko-KR')}`);
+}
+
+function setStatus(txt) {
+    document.getElementById('update-time').textContent = txt;
+}
+
+// ───────────────────────────────────────────────────
+// Market Stat Cards
+// ───────────────────────────────────────────────────
+function fmtChange(change, pct) {
+    if (change == null) return '';
+    const sign = change >= 0 ? '+' : '';
+    return `${sign}${change.toFixed(2)} (${sign}${pct.toFixed(2)}%)`;
+}
+
+function updateStatCards() {
+    const map = {
+        'v-kospi':  { yahoo:'^KS11',  dp:2 },
+        'v-kosdaq': { yahoo:'^KQ11',  dp:2 },
+        'v-usdkrw': { yahoo:'KRW=X',  dp:2 },
+        'v-sp500':  { yahoo:'^GSPC',  dp:2 },
+        'v-nasdaq': { yahoo:'^NDX',   dp:2 },
+    };
+
+    Object.entries(map).forEach(([vid, cfg]) => {
+        const q   = priceCache[cfg.yahoo];
+        if (!q) return;
+        const changeId = vid.replace('v-', 'c-');
+        const price = q.regularMarketPrice;
+        const change = q.regularMarketChange;
+        const pct   = q.regularMarketChangePercent;
+
+        document.getElementById(vid).textContent =
+            price?.toLocaleString('ko-KR', { maximumFractionDigits: cfg.dp }) ?? '—';
+
+        const cel = document.getElementById(changeId);
+        if (cel && change != null) {
+            cel.textContent = fmtChange(change, pct);
+            cel.className   = `stat-change ${change >= 0 ? 'up' : 'down'}`;
+        }
+    });
+}
+
+// ───────────────────────────────────────────────────
+// Portfolio
+// ───────────────────────────────────────────────────
+function savePortfolio() {
+    localStorage.setItem('inv_portfolio', JSON.stringify(portfolio));
+}
+
+function renderPortfolio() {
+    const empty   = document.getElementById('pf-empty');
+    const table   = document.getElementById('pf-table');
+    const summary = document.getElementById('pf-summary');
+
+    if (!portfolio.length) {
+        empty.style.display = 'block';
+        table.style.display = 'none';
+        summary.style.display = 'none';
+        return;
+    }
+
+    empty.style.display = 'none';
+    table.style.display = 'table';
+    summary.style.display = 'flex';
+
+    let totalVal = 0, totalCost = 0;
+    const tbody = document.getElementById('pf-tbody');
+    tbody.innerHTML = '';
+
+    portfolio.forEach(s => {
+        const ySym    = toYahooSym(s.ticker, s.market);
+        const q       = ySym ? priceCache[ySym] : null;
+        const curPrice = q?.regularMarketPrice ?? s.lastPrice ?? null;
+        const dayPct   = q?.regularMarketChangePercent ?? null;
+        if (curPrice) s.lastPrice = curPrice;
+
+        const isKR   = s.market !== 'US';
+        const unit   = isKR ? '원' : '$';
+        const dp     = isKR ? 0 : 2;
+        const qty    = s.qty    || 0;
+        const avg    = s.avg    || 0;
+        const cost   = qty * avg;
+        const val    = curPrice != null ? qty * curPrice : null;
+        const pnl    = val != null ? val - cost : null;
+        const pnlPct = cost > 0 && pnl != null ? (pnl / cost) * 100 : null;
+
+        if (val  != null) totalVal  += val;
+        totalCost += cost;
+
+        const sign = v => v >= 0 ? '+' : '';
+        const cls  = v => v >= 0 ? 'up' : 'down';
+
+        const marketTag = isKR ? `<span class="tag kr">${s.market}</span>` : `<span class="tag us">US</span>`;
+
+        tbody.insertAdjacentHTML('beforeend', `
+            <tr>
+                <td>
+                    <div class="stock-name">${esc(s.name)}</div>
+                    <div class="stock-code">${esc(s.ticker)} ${marketTag}</div>
+                </td>
+                <td>${qty.toLocaleString()}</td>
+                <td>${avg.toLocaleString('ko-KR', {maximumFractionDigits:dp})}${unit}</td>
+                <td>
+                    ${curPrice != null
+                        ? `<div>${curPrice.toLocaleString('ko-KR',{maximumFractionDigits:dp})}${unit}</div>
+                           ${dayPct != null ? `<div class="price-sub ${cls(dayPct)}">${sign(dayPct)}${dayPct.toFixed(2)}% 당일</div>` : ''}`
+                        : '<span style="color:var(--text-muted);font-size:12px">로딩 중</span>'}
+                </td>
+                <td>${val != null ? val.toLocaleString('ko-KR',{maximumFractionDigits:0})+unit : '—'}</td>
+                <td class="${pnl != null ? cls(pnl) : ''}">
+                    ${pnl != null ? sign(pnl)+pnl.toLocaleString('ko-KR',{maximumFractionDigits:0})+unit : '—'}
+                </td>
+                <td class="${pnlPct != null ? cls(pnlPct) : ''}">
+                    ${pnlPct != null ? sign(pnlPct)+pnlPct.toFixed(2)+'%' : '—'}
+                </td>
+                <td>
+                    <button class="btn-icon btn-edit" onclick="editStock('${s.id}')">수정</button>
+                    <button class="btn-icon btn-del"  onclick="deleteStock('${s.id}')">삭제</button>
+                </td>
+            </tr>
+        `);
+    });
+
+    // Summary
+    const totalPnl    = totalVal  - totalCost;
+    const totalPnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
+    const sgn = v => v >= 0 ? '+' : '';
+    const cl  = v => v >= 0 ? 'up' : 'down';
+
+    document.getElementById('ps-val').textContent  = totalVal.toLocaleString('ko-KR',{maximumFractionDigits:0})+'원';
+    document.getElementById('ps-cost').textContent = totalCost.toLocaleString('ko-KR',{maximumFractionDigits:0})+'원';
+
+    const pnlEl = document.getElementById('ps-pnl');
+    pnlEl.textContent = sgn(totalPnl)+totalPnl.toLocaleString('ko-KR',{maximumFractionDigits:0})+'원';
+    pnlEl.className   = `ps-value ${cl(totalPnl)}`;
+
+    const pctEl = document.getElementById('ps-pct');
+    pctEl.textContent = sgn(totalPnlPct)+totalPnlPct.toFixed(2)+'%';
+    pctEl.className   = `ps-value ${cl(totalPnlPct)}`;
+
+    savePortfolio();
+}
+
+// Stock Modal
+function openStockModal(id) {
+    const s = id ? portfolio.find(x => x.id === id) : null;
+    document.getElementById('sm-title').textContent = s ? '종목 수정' : '종목 추가';
+    document.getElementById('sm-id').value      = s?.id ?? '';
+    document.getElementById('sm-market').value  = s?.market ?? 'KS';
+    document.getElementById('sm-ticker').value  = s?.ticker ?? '';
+    document.getElementById('sm-name').value    = s?.name   ?? '';
+    document.getElementById('sm-qty').value     = s?.qty    ?? '';
+    document.getElementById('sm-avg').value     = s?.avg    ?? '';
+    updateSmHint();
+    document.getElementById('stock-modal').classList.add('show');
+    document.getElementById('sm-ticker').focus();
+}
+
+function editStock(id) { openStockModal(id); }
+
+function saveStock() {
+    const id     = document.getElementById('sm-id').value;
+    const market = document.getElementById('sm-market').value;
+    const ticker = document.getElementById('sm-ticker').value.trim().toUpperCase();
+    const name   = document.getElementById('sm-name').value.trim();
+    const qty    = parseFloat(document.getElementById('sm-qty').value) || 0;
+    const avg    = parseFloat(document.getElementById('sm-avg').value) || 0;
+
+    if (!ticker || !name) { alert('티커와 종목명을 입력하세요.'); return; }
+
+    if (id) {
+        const idx = portfolio.findIndex(s => s.id === id);
+        if (idx > -1) portfolio[idx] = { ...portfolio[idx], market, ticker, name, qty, avg };
+    } else {
+        portfolio.push({ id: Date.now().toString(), market, ticker, name, qty, avg, lastPrice: null });
+    }
+
+    closeModal('stock-modal');
+    renderPortfolio();
+    fetchAll();
+}
+
+function deleteStock(id) {
+    if (!confirm('이 종목을 삭제할까요?')) return;
+    portfolio = portfolio.filter(s => s.id !== id);
+    savePortfolio();
+    renderPortfolio();
+}
+
+function updateSmHint() {
+    const m = document.getElementById('sm-market').value;
+    const h = {
+        KS: '6자리 종목 코드 (예: 005930 삼성전자, 000660 SK하이닉스, 035720 카카오)',
+        KQ: '6자리 종목 코드 (예: 035420 NAVER, 247540 크래프톤, 086900 메디오젠)',
+        US: '영문 티커 (예: AAPL, NVDA, MSFT, TSLA, AMZN)',
+    };
+    document.getElementById('sm-hint').textContent = h[m];
+}
+
+// ───────────────────────────────────────────────────
+// Watchlist
+// ───────────────────────────────────────────────────
+function saveWatchlist() {
+    localStorage.setItem('inv_watchlist', JSON.stringify(watchlist));
+}
+
+function renderWatchlist() {
+    const grid = document.getElementById('wl-grid');
+    grid.innerHTML = '';
+
+    if (!watchlist.length) {
+        grid.innerHTML = '<div class="empty" style="padding:20px"><div>관심 종목이 없습니다</div></div>';
+        return;
+    }
+
+    watchlist.forEach((sym, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'watchlist-item';
+
+        const btn = document.createElement('button');
+        btn.className = 'wl-remove';
+        btn.textContent = '×';
+        btn.title = '제거';
+        btn.onclick = () => removeWatchlist(i);
+        wrap.appendChild(btn);
+
+        const container = document.createElement('div');
+        container.className = 'tradingview-widget-container';
+        container.style.height = '220px';
+
+        const inner = document.createElement('div');
+        inner.className = 'tradingview-widget-container__widget';
+        inner.style.height = '220px';
+        container.appendChild(inner);
+
+        const script = document.createElement('script');
+        script.type = 'text/javascript';
+        script.src  = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';
+        script.async = true;
+        script.textContent = JSON.stringify({
+            symbol: sym,
+            width: '100%',
+            height: 220,
+            locale: 'kr',
+            dateRange: '1M',
+            colorTheme: 'dark',
+            trendLineColor: 'rgba(41,98,255,1)',
+            underLineColor: 'rgba(41,98,255,0.25)',
+            underLineBottomColor: 'rgba(41,98,255,0)',
+            isTransparent: true,
+            autosize: false,
+            largeChartUrl: '',
+        });
+        container.appendChild(script);
+        wrap.appendChild(container);
+        grid.appendChild(wrap);
+    });
+}
+
+function openWlModal() {
+    document.getElementById('wm-market').value = 'KRX';
+    document.getElementById('wm-ticker').value = '';
+    updateWmHint();
+    document.getElementById('wl-modal').classList.add('show');
+    document.getElementById('wm-ticker').focus();
+}
+
+function addWatchlist() {
+    const market = document.getElementById('wm-market').value;
+    const ticker = document.getElementById('wm-ticker').value.trim().toUpperCase();
+    if (!ticker) { alert('티커를 입력하세요.'); return; }
+
+    const sym = market === 'KRX' ? `KRX:${ticker}` : ticker;
+    if (watchlist.includes(sym)) { alert('이미 추가된 종목입니다.'); return; }
+
+    watchlist.push(sym);
+    saveWatchlist();
+    closeModal('wl-modal');
+    renderWatchlist();
+}
+
+function removeWatchlist(i) {
+    watchlist.splice(i, 1);
+    saveWatchlist();
+    renderWatchlist();
+}
+
+function updateWmHint() {
+    const m = document.getElementById('wm-market').value;
+    document.getElementById('wm-hint').textContent = m === 'KRX'
+        ? '종목 코드 입력 (예: 005930, 000660, 035420, 051910)'
+        : '영문 티커 (예: AAPL, NVDA, MSFT, TSLA)';
+}
+
+// ───────────────────────────────────────────────────
+// Chart
+// ───────────────────────────────────────────────────
+function loadChart() {
+    const sym = document.getElementById('chart-sym').value;
+    const container = document.getElementById('chart-container');
+    container.innerHTML = '';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'tradingview-widget-container';
+    wrap.style.height = '400px';
+
+    const inner = document.createElement('div');
+    inner.className = 'tradingview-widget-container__widget';
+    inner.style.height = '400px';
+    wrap.appendChild(inner);
+
+    const script = document.createElement('script');
+    script.type  = 'text/javascript';
+    script.src   = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    script.async = true;
+    script.textContent = JSON.stringify({
+        autosize: true,
+        symbol: sym,
+        interval: 'D',
+        timezone: 'Asia/Seoul',
+        theme: 'dark',
+        style: '1',
+        locale: 'kr',
+        hide_top_toolbar: false,
+        hide_legend: false,
+        allow_symbol_change: false,
+        save_image: false,
+        calendar: false,
+        support_host: 'https://www.tradingview.com',
+    });
+    wrap.appendChild(script);
+    container.appendChild(wrap);
+}
+
+// ───────────────────────────────────────────────────
+// Utilities
+// ───────────────────────────────────────────────────
+function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+}
+
+function overlayClose(e, id) {
+    if (e.target.classList.contains('modal-overlay')) closeModal(id);
+}
+
+function refreshAll() { fetchAll(); }
+
+function esc(str) {
+    const d = document.createElement('div');
+    d.textContent = String(str ?? '');
+    return d.innerHTML;
+}
+
+// Enter key in modals
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+    }
+});
+
+// ───────────────────────────────────────────────────
+// Service Worker (PWA 오프라인 + 홈화면 앱)
+// ───────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err =>
+            console.warn('SW 등록 실패:', err));
+    });
+}
+
+// ───────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
